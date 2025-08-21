@@ -1,0 +1,244 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GetLinks — Open Source</title>
+  <meta name="description" content="A fast, single-file links hub you can self-host. Search, filters, copy/share, dark mode." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #0b0d12; --card:#121621; --muted:#8a93a5; --text:#e7eaf3; --brand:#6ee7ff; --accent:#a78bfa; --ring:#2c3344;
+      --ok:#34d399; --warn:#f59e0b; --danger:#ef4444;
+    }
+    [data-theme="light"]{ --bg:#f6f8fc; --card:#ffffff; --muted:#5b6478; --text:#111827; --brand:#0ea5e9; --accent:#7c3aed; --ring:#dfe3ee }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
+    .container{max-width:1000px;margin:0 auto;padding:28px}
+    header{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),var(--accent));box-shadow:0 6px 24px rgba(0,0,0,.35)}
+    .title{font-weight:700;font-size:1.2rem;letter-spacing:.2px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{border:1px solid var(--ring);background:var(--card);color:var(--text);padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;transition:transform .04s ease, border-color .2s;}
+    .btn:hover{transform:translateY(-1px);border-color:var(--brand)}
+    .pill{border:1px solid var(--ring);background:var(--card);padding:8px 12px;border-radius:999px;display:inline-flex;gap:8px;align-items:center;font-weight:600;color:var(--muted)}
+    .searchbar{display:flex;gap:10px;flex:1}
+    .input{flex:1;min-width:220px;background:var(--card);border:1px solid var(--ring);color:var(--text);padding:12px 14px;border-radius:12px;outline:none}
+    .input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(110,231,255,.15)}
+    .tags{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+    .tag{cursor:pointer;user-select:none}
+    .tag.active{border-color:var(--brand);color:var(--text)}
+    .grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:14px;margin-top:12px}
+    @media (min-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (min-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .card{background:var(--card);border:1px solid var(--ring);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;transition:transform .08s ease, border-color .2s}
+    .card:hover{transform:translateY(-2px);border-color:var(--brand)}
+    .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+    .left{display:flex;align-items:center;gap:12px}
+    .favicon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#252b3a,#121621);display:grid;place-items:center;font-size:.9rem}
+    .name{font-weight:700}
+    .desc{color:var(--muted);font-size:.92rem;line-height:1.35}
+    .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+    .badge{font-size:.75rem;padding:4px 8px;border-radius:999px;border:1px solid var(--ring);color:var(--muted)}
+    .actions{display:flex;gap:8px}
+    .iconbtn{border:1px solid var(--ring);background:transparent;color:var(--text);padding:8px 10px;border-radius:10px;cursor:pointer}
+    .iconbtn:hover{border-color:var(--brand)}
+    footer{opacity:.8;color:var(--muted);text-align:center;margin:22px 0}
+    .empty{opacity:.75;text-align:center;padding:30px;border:1px dashed var(--ring);border-radius:16px}
+    .hide{display:none}
+  </style>
+</head>
+<body>
+  <div class="container" id="app" data-theme="dark">
+    <header>
+      <div class="brand">
+        <div class="logo">🔗</div>
+        <div>
+          <div class="title">GetLinks</div>
+          <div class="pill" title="Edit the JSON below to customize">Single‑file • Open Source</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="themeBtn" aria-label="Toggle theme">🌗 Theme</button>
+        <button class="btn" id="exportBtn" aria-label="Export JSON">⬇️ Export</button>
+        <button class="btn" id="importBtn" aria-label="Import JSON">⬆️ Import</button>
+      </div>
+    </header><div class="searchbar">
+  <input id="search" class="input" placeholder="Search links, tags, or descriptions…" />
+  <span class="pill" id="countPill">0 links</span>
+</div>
+
+<div class="tags" id="tags"></div>
+
+<section class="grid" id="grid"></section>
+<div class="empty hide" id="empty">No results. Try clearing filters or search.</div>
+
+<footer>
+  Built with ❤️ — self‑host anywhere (GitHub Pages, Netlify, Vercel). Edit the JSON in the script below to add your own links.
+</footer>
+
+  </div>  <script>
+  // =====================
+  // 1) YOUR DATA (EDIT ME)
+  // =====================
+  const DATA = {
+    tags: ["all","dev","ai","design","tools","learn","video"],
+    links: [
+      { name:"GitHub", url:"https://github.com", desc:"Code hosting and collaboration.", tags:["dev","tools"], featured:true },
+      { name:"OpenAI", url:"https://platform.openai.com", desc:"AI platform for building with LLMs.", tags:["ai","dev"], featured:false },
+      { name:"MDN Web Docs", url:"https://developer.mozilla.org", desc:"Docs for web platform APIs and more.", tags:["dev","learn"], featured:true },
+      { name:"Figma", url:"https://figma.com", desc:"Interface design and prototyping.", tags:["design","tools"] },
+      { name:"Notion", url:"https://notion.so", desc:"All‑in‑one workspace for notes and docs.", tags:["tools"] },
+      { name:"YouTube", url:"https://youtube.com", desc:"Learn anything with videos.", tags:["video","learn"] },
+      { name:"Canva", url:"https://canva.com", desc:"Create graphics quickly.", tags:["design","tools"] },
+    ]
+  }
+
+  // =====================
+  // 2) APP LOGIC
+  // =====================
+  const el = sel => document.querySelector(sel)
+  const grid = el('#grid')
+  const tagBar = el('#tags')
+  const search = el('#search')
+  const countPill = el('#countPill')
+  const empty = el('#empty')
+
+  let state = {
+    q: '',
+    tag: 'all',
+    theme: localStorage.getItem('gl_theme') || 'dark',
+    data: JSON.parse(localStorage.getItem('gl_data') || 'null') || DATA
+  }
+
+  // Theme
+  function applyTheme(){
+    document.getElementById('app').setAttribute('data-theme', state.theme)
+    localStorage.setItem('gl_theme', state.theme)
+  }
+  applyTheme()
+
+  el('#themeBtn').addEventListener('click', ()=>{
+    state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme();
+  })
+
+  // Import / Export
+  el('#exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(state.data, null, 2)], {type:'application/json'})
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'getlinks.json'
+    document.body.appendChild(a); a.click(); a.remove()
+  })
+
+  el('#importBtn').addEventListener('click', ()=>{
+    const input = Object.assign(document.createElement('input'), { type:'file', accept: 'application/json' })
+    input.onchange = (e)=>{
+      const file = e.target.files[0]; if(!file) return
+      const reader = new FileReader();
+      reader.onload = ()=>{ try{ state.data = JSON.parse(reader.result); persist(); render() }catch{ alert('Invalid JSON') } }
+      reader.readAsText(file)
+    }
+    input.click()
+  })
+
+  function persist(){ localStorage.setItem('gl_data', JSON.stringify(state.data)) }
+
+  // Tag bar
+  function renderTags(){
+    tagBar.innerHTML = ''
+    const allTags = Array.from(new Set(['all', ...state.data.tags, ...state.data.links.flatMap(l=>l.tags||[]) ]))
+    allTags.forEach(t=>{
+      const btn = document.createElement('div')
+      btn.className = 'pill tag' + (state.tag===t?' active':'')
+      btn.textContent = #${t}
+      btn.addEventListener('click', ()=>{ state.tag=t; render() })
+      tagBar.appendChild(btn)
+    })
+  }
+
+  // Cards
+  function faviconFor(url){
+    try {
+      const u = new URL(url)
+      return https://www.google.com/s2/favicons?domain=${u.hostname}&sz=64
+    } catch { return '' }
+  }
+
+  function match(link){
+    const q = state.q.toLowerCase()
+    const inSearch = !q || (
+      link.name.toLowerCase().includes(q) ||
+      (link.desc||'').toLowerCase().includes(q) ||
+      (link.tags||[]).join(' ').toLowerCase().includes(q)
+    )
+    const tagOk = state.tag==='all' || (link.tags||[]).includes(state.tag)
+    return inSearch && tagOk
+  }
+
+  function render(){
+    renderTags()
+    const items = state.data.links.filter(match)
+    countPill.textContent = ${items.length} link${items.length!==1?'s':''}
+    grid.innerHTML = ''
+
+    if(items.length===0){ empty.classList.remove('hide'); return } else { empty.classList.add('hide') }
+
+    items.sort((a,b)=> (b.featured?1:0) - (a.featured?1:0) || a.name.localeCompare(b.name))
+
+    for(const l of items){
+      const card = document.createElement('article'); card.className='card'
+
+      const top = document.createElement('div'); top.className='row'
+      const left = document.createElement('div'); left.className='left'
+      const fav = document.createElement('img'); fav.className='favicon'; fav.alt=''; fav.src=faviconFor(l.url)
+      const name = document.createElement('div'); name.className='name'; name.textContent=l.name
+      left.appendChild(fav); left.appendChild(name)
+
+      const actions = document.createElement('div'); actions.className='actions'
+      const openBtn = document.createElement('button'); openBtn.className='iconbtn'; openBtn.title='Open'; openBtn.textContent='↗️'
+      openBtn.addEventListener('click', ()=>window.open(l.url,'_blank'))
+      const copyBtn = document.createElement('button'); copyBtn.className='iconbtn'; copyBtn.title='Copy link'; copyBtn.textContent='📋'
+      copyBtn.addEventListener('click', async()=>{ await navigator.clipboard.writeText(l.url); toast('Copied link!') })
+      const shareBtn = document.createElement('button'); shareBtn.className='iconbtn'; shareBtn.title='Share'; shareBtn.textContent='📤'
+      shareBtn.addEventListener('click', async()=>{
+        const payload = { title:l.name, text:l.desc || l.name, url:l.url }
+        if(navigator.share){ await navigator.share(payload) } else { await navigator.clipboard.writeText(l.url); toast('Link copied (share not supported)') }
+      })
+      actions.appendChild(openBtn); actions.appendChild(copyBtn); actions.appendChild(shareBtn)
+
+      top.appendChild(left); top.appendChild(actions)
+
+      const desc = document.createElement('div'); desc.className='desc'; desc.textContent = l.desc || ''
+
+      const badges = document.createElement('div'); badges.className='badges'
+      ;(l.tags||[]).forEach(t=>{
+        const b=document.createElement('span'); b.className='badge'; b.textContent = #${t}; badges.appendChild(b)
+      })
+
+      card.appendChild(top)
+      if(l.desc) card.appendChild(desc)
+      if((l.tags||[]).length) card.appendChild(badges)
+      grid.appendChild(card)
+    }
+  }
+
+  function toast(msg){
+    const t=document.createElement('div')
+    t.textContent=msg
+    Object.assign(t.style,{position:'fixed',left:'50%',bottom:'26px',transform:'translateX(-50%)',padding:'10px 14px',border:'1px solid var(--ring)',background:'var(--card)',color:'var(--text)',borderRadius:'12px',zIndex:9999,opacity:0,transition:'opacity .2s, transform .2s'});
+    document.body.appendChild(t); requestAnimationFrame(()=>{ t.style.opacity=1; t.style.transform='translateX(-50%) translateY(-6px)' })
+    setTimeout(()=>{ t.style.opacity=0; t.style.transform='translateX(-50%)'; setTimeout(()=>t.remove(),180) }, 1300)
+  }
+
+  search.addEventListener('input', ()=>{ state.q = search.value; render() })
+
+  // Init
+  render()
+  </script></body>
+</html>
